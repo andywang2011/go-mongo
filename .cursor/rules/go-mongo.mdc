@@ -1,0 +1,14 @@
+---
+description: go-mongo 库修改约定（mongo-driver 薄封装）
+globs:
+  - "go-mongo/**/*"
+---
+
+# go-mongo
+
+事实源 [CLAUDE.md](../../CLAUDE.md)；通用规范 [docs/GO_LIBS.md](../../../docs/GO_LIBS.md)。
+
+- 入口 `New(ctx, cfg) (Client, error)`；Client 为接口（client_iface.go）。
+- 单机 / 副本集 / `mongodb+srv` / 读偏好；池参数在 Config；进程内共享一份，Close 退出。
+- 约束：无 viper/env/Fatal/单例、TLS 优先、密码禁入日志。
+- API/行为变更 → CHANGELOG + 提醒打 tag；不碰应用侧 go.mod。
