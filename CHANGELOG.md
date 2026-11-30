@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-11-30
+
+
 ### Breaking
 
 - Migrated to `go.mongodb.org/mongo-driver/v2`. `Client.Database()`, `Conn.RawClient()` and `Conn.DB` now expose v2 `*mongo.Database` / `*mongo.Client`; update your imports to `go.mongodb.org/mongo-driver/v2/...` (including `bson`).
@@ -23,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Unchanged
 
 - `New(ctx, cfg)`, `Close`, `Ping`, `BuildURI`, `RedactedURI`, `Config`/`ConfigDefault` keep their signatures.
+
 
 ## [0.2.0] - 2026-11-07
 
