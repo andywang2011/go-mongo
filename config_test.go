@@ -7,7 +7,7 @@ import (
 )
 
 func TestConfig_Validate(t *testing.T) {
-	cfg := Config{Database: "app"}
+	cfg := Config{Address: "h:27017", Database: "app"}
 	if err := cfg.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -25,6 +25,7 @@ func TestConfig_Validate_missingDatabase(t *testing.T) {
 
 func TestConfig_Validate_customTimeouts(t *testing.T) {
 	cfg := Config{
+		Address:           "h:27017",
 		Database:          "db",
 		ConnectTimeout:    3 * time.Second,
 		ServerSelectionTO: 2 * time.Second,
@@ -39,14 +40,14 @@ func TestConfig_Validate_customTimeouts(t *testing.T) {
 }
 
 func TestConfig_Validate_readPreference(t *testing.T) {
-	cfg := Config{Database: "db", ReadPreference: "nope"}
+	cfg := Config{Address: "h:27017", Database: "db", ReadPreference: "nope"}
 	if err := cfg.Validate(); err == nil {
 		t.Fatal("expected error")
 	}
 }
 
 func TestConfig_Validate_tlsRequiresCA(t *testing.T) {
-	cfg := Config{Database: "db", TLSEnable: true}
+	cfg := Config{Address: "h:27017", Database: "db", TLSEnable: true}
 	if err := cfg.Validate(); err == nil {
 		t.Fatal("expected error")
 	}
@@ -123,7 +124,7 @@ func TestWriteConcernConfig_validate(t *testing.T) {
 }
 
 func TestConfig_Validate_writeConcern(t *testing.T) {
-	cfg := Config{Database: "d", WriteConcern: &WriteConcernConfig{W: "-3"}}
+	cfg := Config{Address: "h:27017", Database: "d", WriteConcern: &WriteConcernConfig{W: "-3"}}
 	err := cfg.Validate()
 	if err == nil || !errors.Is(err, ErrInvalidConfig) {
 		t.Fatalf("expected ErrInvalidConfig, got %v", err)

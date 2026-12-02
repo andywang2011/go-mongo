@@ -14,6 +14,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- S-056: `Validate` fails with `ErrInvalidConfig` when `Address` is a full `mongodb://` / `mongodb+srv://` URI and any
+  of `Username`, `Password`, `AuthSource` or `Addresses` is also set (the URI used to win silently)
+  (**behavior change**). Pick one form.
+- S-056: an empty `Address` and empty `Addresses` is now rejected; `BuildURI` no longer falls back to
+  `127.0.0.1:27017` (**behavior change**).
+- S-056: a full URI with `tlsInsecure=true` or `tlsAllowInvalidCertificates=true` is rejected unless
+  `Config.TLSInsecureSkipVerify` is also true (**behavior change**).
+
 ## [0.2.2] - 2026-11-30
 
 

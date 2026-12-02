@@ -5,6 +5,7 @@ import (
 	"crypto/x509"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -84,7 +85,6 @@ type Config struct {
 }
 
 const (
-	defaultHost              = "127.0.0.1:27017"
 	defaultMaxPoolSize       = 100
 	defaultConnectTimeout    = 10 * time.Second
 	defaultServerSelectionTO = 5 * time.Second
@@ -104,6 +104,9 @@ func ConfigDefault() Config {
 func (c *Config) Validate() error {
 	if c.Database == "" {
 		return fmt.Errorf("%w: database is required", ErrInvalidConfig)
+	}
+	if err := c.validateAddress(); err != nil {
+		return err
 	}
 	if c.MaxPoolSize == 0 {
 		c.MaxPoolSize = defaultMaxPoolSize
@@ -128,6 +131,39 @@ func (c *Config) Validate() error {
 		if c.TLSCA == "" {
 			return fmt.Errorf("%w: TLSCA is required when TLSEnable is true", ErrInvalidConfig)
 		}
+	}
+	return nil
+}
+
+// validateAddress enforces that a host is configured and that a full URI is not mixed with
+// the structured connection fields, which BuildURI would silently ignore.
+func (c *Config) validateAddress() error {
+	if c.Address == "" && len(c.Addresses) == 0 {
+		return fmt.Errorf("%w: address or addresses is required", ErrInvalidConfig)
+	}
+	if !isFullURI(c.Address) {
+		return nil
+	}
+	var conflicts []string
+	if c.Username != "" {
+		conflicts = append(conflicts, "username")
+	}
+	if c.Password != "" {
+		conflicts = append(conflicts, "password")
+	}
+	if c.AuthSource != "" {
+		conflicts = append(conflicts, "auth_source")
+	}
+	if len(c.Addresses) > 0 {
+		conflicts = append(conflicts, "addresses")
+	}
+	if len(conflicts) > 0 {
+		return fmt.Errorf("%w: a full mongodb URI in address cannot be combined with %s; use one or the other",
+			ErrInvalidConfig, strings.Join(conflicts, ", "))
+	}
+	if uriInsecureTLS(c.Address) && !c.TLSInsecureSkipVerify {
+		return fmt.Errorf("%w: URI disables certificate verification (tlsInsecure/tlsAllowInvalidCertificates); set TLSInsecureSkipVerify to confirm",
+			ErrInvalidConfig)
 	}
 	return nil
 }
