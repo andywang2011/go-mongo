@@ -75,6 +75,9 @@ func applyClientOptions(cfg Config) (*options.ClientOptions, error) {
 	if cfg.SocketTimeout > 0 {
 		// v2 removed SocketTimeout; Timeout is the client-side per-operation limit.
 		opts.SetTimeout(cfg.SocketTimeout)
+	} else if cfg.WriteConcern != nil && cfg.WriteConcern.WTimeout > 0 {
+		// v2 has no wtimeout; keep the configured bound as the operation timeout.
+		opts.SetTimeout(cfg.WriteConcern.WTimeout)
 	}
 	if cfg.DirectConnection {
 		opts.SetDirect(true)

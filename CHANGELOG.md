@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- S-057: `WriteConcernConfig.WTimeout` is no longer dropped: when `SocketTimeout` is zero it becomes the client-side
+  per-operation timeout (an explicit `SocketTimeout` wins). `Validate` and `ConfigDefault` now default
+  `SocketTimeout` to 30s instead of leaving operations without a deadline (**behavior change**).
+
 - S-056: `Validate` fails with `ErrInvalidConfig` when `Address` is a full `mongodb://` / `mongodb+srv://` URI and any
   of `Username`, `Password`, `AuthSource` or `Addresses` is also set (the URI used to win silently)
   (**behavior change**). Pick one form.
