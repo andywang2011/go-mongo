@@ -1,6 +1,6 @@
 module github.com/andywang2011/go-mongo
 
-go 1.27.4
+go 1.27.5
 
 require (
 	go.mongodb.org/mongo-driver/v2 v2.10.0
