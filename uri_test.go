@@ -28,9 +28,9 @@ func TestBuildURI_srvPassthrough(t *testing.T) {
 	}
 }
 
-func TestBuildURI_defaultHost(t *testing.T) {
+func TestBuildURI_noHostNoLocalhostFallback(t *testing.T) {
 	got := BuildURI(Config{Database: "app"})
-	if !strings.HasPrefix(got, "mongodb://127.0.0.1:27017/app") {
+	if strings.Contains(got, "127.0.0.1") || strings.Contains(got, "localhost") {
 		t.Fatalf("got %q", got)
 	}
 }

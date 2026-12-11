@@ -113,7 +113,7 @@ func Test_hostList(t *testing.T) {
 	if got := hostList(Config{Addresses: []string{"a:1", "b:2"}}); got != "a:1,b:2" {
 		t.Errorf("got %q", got)
 	}
-	if got := hostList(Config{}); got != defaultHost {
+	if got := hostList(Config{}); got != "" {
 		t.Errorf("got %q", got)
 	}
 	if got := hostList(Config{Address: "x:1"}); got != "x:1" {

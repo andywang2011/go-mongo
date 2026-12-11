@@ -16,11 +16,31 @@ func hostList(cfg Config) string {
 	if len(cfg.Addresses) > 0 {
 		return strings.Join(cfg.Addresses, ",")
 	}
-	addr := cfg.Address
-	if addr == "" {
-		addr = defaultHost
+	// An empty Address yields an empty host list: Validate rejects it, and BuildURI never
+	// falls back to a local 127.0.0.1:27017 server.
+	return cfg.Address
+}
+
+// uriInsecureTLS reports whether a full URI turns off certificate verification
+// (tlsInsecure=true or tlsAllowInvalidCertificates=true).
+func uriInsecureTLS(uri string) bool {
+	_, rawQuery, ok := strings.Cut(uri, "?")
+	if !ok {
+		return false
 	}
-	return addr
+	q, _ := url.ParseQuery(rawQuery)
+	for key, vals := range q {
+		lk := strings.ToLower(key)
+		if lk != "tlsinsecure" && lk != "tlsallowinvalidcertificates" {
+			continue
+		}
+		for _, v := range vals {
+			if strings.EqualFold(v, "true") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // BuildURI builds a MongoDB connection URI from cfg (call Validate first for defaults).

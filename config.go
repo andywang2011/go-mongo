@@ -5,6 +5,7 @@ import (
 	"crypto/x509"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -23,8 +24,9 @@ type WriteConcernConfig struct {
 	W string
 	// J requests journal acknowledgment.
 	J bool
-	// WTimeout is validated for compatibility but has no effect with mongo-driver v2
-	// (the driver dropped wtimeout); use Config.SocketTimeout to bound operations.
+	// WTimeout cannot be set on the v2 driver's write concern. When Config.SocketTimeout is zero,
+	// WTimeout is used as the client-side per-operation timeout instead; an explicit
+	// SocketTimeout wins.
 	WTimeout time.Duration
 }
 
@@ -69,6 +71,7 @@ type Config struct {
 	ServerSelectionTO time.Duration
 	// SocketTimeout bounds each operation client-side (mapped to the driver's
 	// ClientOptions.Timeout in mongo-driver v2, which removed SocketTimeout).
+	// Zero means WriteConcern.WTimeout when set, otherwise 30s after Validate.
 	SocketTimeout time.Duration
 
 	// TLSEnable enables TLS when TLSCA is set (and optional client cert/key for mutual TLS).
@@ -84,11 +87,11 @@ type Config struct {
 }
 
 const (
-	defaultHost              = "127.0.0.1:27017"
 	defaultMaxPoolSize       = 100
 	defaultConnectTimeout    = 10 * time.Second
 	defaultServerSelectionTO = 5 * time.Second
 	defaultAuthSource        = "admin"
+	defaultSocketTimeout     = 30 * time.Second
 )
 
 // ConfigDefault returns pool and timeout defaults only; Database and hosts must still be set before Validate.
@@ -97,6 +100,7 @@ func ConfigDefault() Config {
 		MaxPoolSize:       defaultMaxPoolSize,
 		ConnectTimeout:    defaultConnectTimeout,
 		ServerSelectionTO: defaultServerSelectionTO,
+		SocketTimeout:     defaultSocketTimeout,
 	}
 }
 
@@ -104,6 +108,9 @@ func ConfigDefault() Config {
 func (c *Config) Validate() error {
 	if c.Database == "" {
 		return fmt.Errorf("%w: database is required", ErrInvalidConfig)
+	}
+	if err := c.validateAddress(); err != nil {
+		return err
 	}
 	if c.MaxPoolSize == 0 {
 		c.MaxPoolSize = defaultMaxPoolSize
@@ -113,6 +120,15 @@ func (c *Config) Validate() error {
 	}
 	if c.ServerSelectionTO == 0 {
 		c.ServerSelectionTO = defaultServerSelectionTO
+	}
+	if c.SocketTimeout == 0 {
+		// The driver has no wtimeout: a configured WTimeout becomes the per-operation timeout
+		// instead of being dropped; otherwise fall back to a finite default.
+		if c.WriteConcern != nil && c.WriteConcern.WTimeout > 0 {
+			c.SocketTimeout = c.WriteConcern.WTimeout
+		} else {
+			c.SocketTimeout = defaultSocketTimeout
+		}
 	}
 	if c.ReadPreference != "" {
 		if _, err := parseReadPreference(c.ReadPreference); err != nil {
@@ -128,6 +144,39 @@ func (c *Config) Validate() error {
 		if c.TLSCA == "" {
 			return fmt.Errorf("%w: TLSCA is required when TLSEnable is true", ErrInvalidConfig)
 		}
+	}
+	return nil
+}
+
+// validateAddress enforces that a host is configured and that a full URI is not mixed with
+// the structured connection fields, which BuildURI would silently ignore.
+func (c *Config) validateAddress() error {
+	if c.Address == "" && len(c.Addresses) == 0 {
+		return fmt.Errorf("%w: address or addresses is required", ErrInvalidConfig)
+	}
+	if !isFullURI(c.Address) {
+		return nil
+	}
+	var conflicts []string
+	if c.Username != "" {
+		conflicts = append(conflicts, "username")
+	}
+	if c.Password != "" {
+		conflicts = append(conflicts, "password")
+	}
+	if c.AuthSource != "" {
+		conflicts = append(conflicts, "auth_source")
+	}
+	if len(c.Addresses) > 0 {
+		conflicts = append(conflicts, "addresses")
+	}
+	if len(conflicts) > 0 {
+		return fmt.Errorf("%w: a full mongodb URI in address cannot be combined with %s; use one or the other",
+			ErrInvalidConfig, strings.Join(conflicts, ", "))
+	}
+	if uriInsecureTLS(c.Address) && !c.TLSInsecureSkipVerify {
+		return fmt.Errorf("%w: URI disables certificate verification (tlsInsecure/tlsAllowInvalidCertificates); set TLSInsecureSkipVerify to confirm",
+			ErrInvalidConfig)
 	}
 	return nil
 }
