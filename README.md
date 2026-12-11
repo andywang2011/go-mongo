@@ -5,7 +5,7 @@ Thin, testable MongoDB client built on the official [mongo-driver v2](https://pk
 ## Install
 
 ```bash
-go get github.com/andywang2011/go-mongo@v0.1.0
+go get github.com/andywang2011/go-mongo@latest
 ```
 
 ## Quick start
