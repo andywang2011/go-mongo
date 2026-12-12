@@ -70,7 +70,7 @@ func TestNew_nilCtxTolerated(t *testing.T) {
 	swapSeams(t)
 	connectMongo = func(context.Context, Config) (*mongo.Client, error) { return nil, errors.New("x") }
 	//lint:ignore SA1012 intentional nil context in test
-	if _, err := New(nil, validTestConfig()); err == nil {
+	if _, err := New(nil, validTestConfig()); err == nil { //nolint:staticcheck // SA1012: intentional nil context in test
 		t.Fatal("expected error")
 	}
 }

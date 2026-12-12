@@ -35,7 +35,7 @@ func defaultConnectMongo(ctx context.Context, cfg Config) (*mongo.Client, error)
 
 // New connects, pings, and returns a Client. Call Close on shutdown.
 // ctx bounds the connect and ping (together with Config.ConnectTimeout).
-func New(ctx context.Context, cfg Config) (Client, error) {
+func New(ctx context.Context, cfg Config) (Client, error) { //nolint:contextcheck // a nil ctx from legacy callers is tolerated and replaced by Background
 	if ctx == nil {
 		ctx = context.Background()
 	}

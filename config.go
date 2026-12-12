@@ -132,12 +132,12 @@ func (c *Config) Validate() error {
 	}
 	if c.ReadPreference != "" {
 		if _, err := parseReadPreference(c.ReadPreference); err != nil {
-			return fmt.Errorf("%w: %v", ErrInvalidConfig, err)
+			return fmt.Errorf("%w: %w", ErrInvalidConfig, err)
 		}
 	}
 	if c.WriteConcern != nil {
 		if err := c.WriteConcern.validate(); err != nil {
-			return fmt.Errorf("%w: %v", ErrInvalidConfig, err)
+			return fmt.Errorf("%w: %w", ErrInvalidConfig, err)
 		}
 	}
 	if c.TLSEnable {
@@ -210,7 +210,7 @@ func (c Config) BuildTLS() (*tls.Config, error) {
 	if !c.TLSEnable || c.TLSCA == "" {
 		return nil, nil
 	}
-	cfg := &tls.Config{MinVersion: tls.VersionTLS12, InsecureSkipVerify: c.TLSInsecureSkipVerify}
+	cfg := &tls.Config{MinVersion: tls.VersionTLS12, InsecureSkipVerify: c.TLSInsecureSkipVerify} //nolint:gosec // G402: explicit opt-in flag, documented dev/debug only
 	pool := x509.NewCertPool()
 	if !pool.AppendCertsFromPEM([]byte(c.TLSCA)) {
 		return nil, fmt.Errorf("mongo tls ca parse failed")

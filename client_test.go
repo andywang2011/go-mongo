@@ -90,9 +90,8 @@ func TestNew_success(t *testing.T) {
 	if conn.RawClient() != created {
 		t.Fatal("RawClient mismatch")
 	}
-	if err := conn.Ping(context.Background()); err != nil {
-		// disconnected client may error on ping; ok if client nil path tested elsewhere
-	}
+	// A disconnected client may error on ping; only the call path matters here.
+	_ = conn.Ping(context.Background())
 	_ = conn.Close(context.Background())
 }
 
