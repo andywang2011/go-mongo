@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestS056_Validate_FullURIConflictsWithStructFields(t *testing.T) {
+func TestValidate_FullURIConflictsWithStructFields(t *testing.T) {
 	base := func() Config {
 		return Config{Address: "mongodb+srv://olduser:old-pass@cluster.example.net/other", Database: "app"}
 	}
@@ -29,7 +29,7 @@ func TestS056_Validate_FullURIConflictsWithStructFields(t *testing.T) {
 	}
 }
 
-func TestS056_Validate_ErrorDoesNotLeakPassword(t *testing.T) {
+func TestValidate_ErrorDoesNotLeakPassword(t *testing.T) {
 	cfg := Config{Address: "mongodb://u:uri-pass@h/db", Username: "x", Password: "struct-pass", Database: "app"}
 	err := cfg.Validate()
 	if err == nil {
@@ -40,7 +40,7 @@ func TestS056_Validate_ErrorDoesNotLeakPassword(t *testing.T) {
 	}
 }
 
-func TestS056_Validate_EmptyAddressIsRejected(t *testing.T) {
+func TestValidate_EmptyAddressIsRejected(t *testing.T) {
 	cfg := Config{Database: "app"}
 	if err := cfg.Validate(); !errors.Is(err, ErrInvalidConfig) {
 		t.Fatalf("Validate = %v, want ErrInvalidConfig", err)
@@ -58,7 +58,7 @@ func TestS056_Validate_EmptyAddressIsRejected(t *testing.T) {
 	}
 }
 
-func TestS056_Validate_TLSInsecureInURIRequiresFlag(t *testing.T) {
+func TestValidate_TLSInsecureInURIRequiresFlag(t *testing.T) {
 	for _, q := range []string{"tlsInsecure=true", "tlsinsecure=TRUE", "tlsAllowInvalidCertificates=true", "retryWrites=true&tlsInsecure=true"} {
 		cfg := Config{Address: "mongodb://h:27017/db?" + q, Database: "db"}
 		if err := cfg.Validate(); !errors.Is(err, ErrInvalidConfig) {

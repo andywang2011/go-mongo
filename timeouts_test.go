@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-func TestS057_Validate_SocketTimeoutDefault(t *testing.T) {
+func TestValidate_SocketTimeoutDefault(t *testing.T) {
 	cfg := Config{Address: "h:27017", Database: "app"}
 	if err := cfg.Validate(); err != nil {
 		t.Fatal(err)
@@ -22,7 +22,7 @@ func TestS057_Validate_SocketTimeoutDefault(t *testing.T) {
 	}
 }
 
-func TestS057_WTimeoutBecomesOperationTimeout(t *testing.T) {
+func TestWTimeoutBecomesOperationTimeout(t *testing.T) {
 	cfg := Config{Address: "h:27017", Database: "app", WriteConcern: &WriteConcernConfig{W: "majority", WTimeout: 1500 * time.Millisecond}}
 	if err := cfg.Validate(); err != nil {
 		t.Fatal(err)

@@ -1,18 +1,26 @@
 # Changelog
 
-
-## [{ver}] - 2026-11-29
-
-### Added
-
-- AI agent scaffolding (CLAUDE.md, AGENTS.md, .claude skill, .agents, .cursor rule).
-
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.4.0] - 2026-12-12
+
+### Security
+
+- `Config` implements `String` / `GoString`; `Password`, `TLSKey` and credentials embedded in `Address` / `Addresses` URIs are masked.
+
+### Removed
+
+- `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md` and the nested `examples/` modules (they used `replace => ../..` and a placeholder `v0.0.0`); the scenarios now live in compile-checked `Example*` functions.
+
+### Changed
+
+- `go` directive raised to 1.27.5.
+- Tests renamed from opaque ids (`s056_*`, `s057_*`, `p1_`) to descriptive names; added `ExampleNew_replicaSet`.
 
 ### Changed
 
@@ -36,7 +44,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.2] - 2026-11-30
 
-
 ### Breaking
 
 - Migrated to `go.mongodb.org/mongo-driver/v2`. `Client.Database()`, `Conn.RawClient()` and `Conn.DB` now expose v2 `*mongo.Database` / `*mongo.Client`; update your imports to `go.mongodb.org/mongo-driver/v2/...` (including `bson`).
@@ -46,7 +53,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Unchanged
 
 - `New(ctx, cfg)`, `Close`, `Ping`, `BuildURI`, `RedactedURI`, `Config`/`ConfigDefault` keep their signatures.
-
 
 ## [0.2.0] - 2026-11-07
 
@@ -65,8 +71,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - CI uses go-version-file; added race, staticcheck, govulncheck, golangci-lint (gosec).
-
-
 
 ### Changed
 
