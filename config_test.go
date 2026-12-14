@@ -46,10 +46,14 @@ func TestConfig_Validate_readPreference(t *testing.T) {
 	}
 }
 
-func TestConfig_Validate_tlsRequiresCA(t *testing.T) {
+func TestConfig_Validate_tlsWithSystemRoots(t *testing.T) {
 	cfg := Config{Address: "h:27017", Database: "db", TLSEnable: true}
-	if err := cfg.Validate(); err == nil {
-		t.Fatal("expected error")
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("TLS without a CA verifies against the system roots: %v", err)
+	}
+	tc, err := cfg.BuildTLS()
+	if err != nil || tc == nil || tc.RootCAs != nil || tc.InsecureSkipVerify {
+		t.Fatalf("tls=%+v err=%v", tc, err)
 	}
 }
 

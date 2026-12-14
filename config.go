@@ -4,6 +4,8 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
+	"log/slog"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -74,7 +76,14 @@ type Config struct {
 	// Zero means WriteConcern.WTimeout when set, otherwise 30s after Validate.
 	SocketTimeout time.Duration
 
-	// TLSEnable enables TLS when TLSCA is set (and optional client cert/key for mutual TLS).
+	// AllowInsecure accepts credentials sent without TLS to a non-loopback
+	// host. Without it such a config fails Validate: the user name and all
+	// data would cross the network in clear text.
+	AllowInsecure bool
+
+	// TLSEnable turns TLS on. With TLSCA the server certificate is verified
+	// against that CA; without it, against the system roots (Atlas and other
+	// managed clusters). Optional client cert/key give mutual TLS.
 	TLSEnable bool
 	// TLSInsecureSkipVerify skips server certificate verification (dev/debug only).
 	TLSInsecureSkipVerify bool
@@ -140,10 +149,19 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("%w: %w", ErrInvalidConfig, err)
 		}
 	}
+	if c.MinPoolSize > c.MaxPoolSize {
+		return fmt.Errorf("%w: MinPoolSize %d exceeds MaxPoolSize %d", ErrInvalidConfig, c.MinPoolSize, c.MaxPoolSize)
+	}
+	if (c.TLSCert == "") != (c.TLSKey == "") {
+		return fmt.Errorf("%w: TLSCert and TLSKey must be set together", ErrInvalidConfig)
+	}
 	if c.TLSEnable {
-		if c.TLSCA == "" {
-			return fmt.Errorf("%w: TLSCA is required when TLSEnable is true", ErrInvalidConfig)
+		if _, err := c.BuildTLS(); err != nil {
+			return fmt.Errorf("%w: %w", ErrInvalidConfig, err)
 		}
+	}
+	if !c.AllowInsecure && c.sendsCredentialsInClear() {
+		return fmt.Errorf("%w: credentials without TLS to a remote host (set TLSEnable, use mongodb+srv:// or tls=true, or AllowInsecure on a trusted network)", ErrInvalidConfig)
 	}
 	return nil
 }
@@ -207,15 +225,17 @@ func (w *WriteConcernConfig) validate() error {
 
 // BuildTLS returns *tls.Config when TLS is enabled and CA material is present.
 func (c Config) BuildTLS() (*tls.Config, error) {
-	if !c.TLSEnable || c.TLSCA == "" {
+	if !c.TLSEnable {
 		return nil, nil
 	}
 	cfg := &tls.Config{MinVersion: tls.VersionTLS12, InsecureSkipVerify: c.TLSInsecureSkipVerify} //nolint:gosec // G402: explicit opt-in flag, documented dev/debug only
-	pool := x509.NewCertPool()
-	if !pool.AppendCertsFromPEM([]byte(c.TLSCA)) {
-		return nil, fmt.Errorf("mongo tls ca parse failed")
+	if c.TLSCA != "" {
+		pool := x509.NewCertPool()
+		if !pool.AppendCertsFromPEM([]byte(c.TLSCA)) {
+			return nil, fmt.Errorf("mongo tls ca parse failed")
+		}
+		cfg.RootCAs = pool
 	}
-	cfg.RootCAs = pool
 	if c.TLSCert != "" && c.TLSKey != "" {
 		cert, err := tls.X509KeyPair([]byte(c.TLSCert), []byte(c.TLSKey))
 		if err != nil {
@@ -225,3 +245,52 @@ func (c Config) BuildTLS() (*tls.Config, error) {
 	}
 	return cfg, nil
 }
+
+const redactedValue = "***"
+
+// maskSecret returns "" for an empty secret and "***" otherwise.
+func maskSecret(s string) string {
+	if s == "" {
+		return ""
+	}
+	return redactedValue
+}
+
+// maskURLCredentials hides the user info of a URL-shaped value; values that are
+// not URLs with credentials are returned unchanged.
+func maskURLCredentials(s string) string {
+	u, err := url.Parse(s)
+	if err != nil || u.User == nil {
+		return s
+	}
+	return u.Redacted()
+}
+
+func maskURLList(in []string) []string {
+	if in == nil {
+		return nil
+	}
+	out := make([]string, len(in))
+	for i, s := range in {
+		out[i] = maskURLCredentials(s)
+	}
+	return out
+}
+
+// String formats the config for logs with secrets masked.
+func (c Config) String() string {
+	type plain Config // drops methods so Sprintf does not recurse
+	p := plain(c)
+	p.Password = maskSecret(p.Password)
+	p.Address = maskURLCredentials(p.Address)
+	p.Addresses = maskURLList(p.Addresses)
+	p.TLSKey = maskSecret(p.TLSKey)
+	return fmt.Sprintf("mongo.Config%+v", p)
+}
+
+// GoString makes %#v safe as well.
+func (c Config) GoString() string { return c.String() }
+
+// LogValue implements slog.LogValuer so structured loggers, JSON handlers
+// included, never print the password, the URI credentials or the TLS key.
+func (c Config) LogValue() slog.Value { return slog.StringValue(c.String()) }

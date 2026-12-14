@@ -1,6 +1,7 @@
 package mongo
 
 import (
+	"net"
 	"net/url"
 	"strings"
 )
@@ -44,6 +45,97 @@ func uriInsecureTLS(uri string) bool {
 }
 
 // BuildURI builds a MongoDB connection URI from cfg (call Validate first for defaults).
+// uriHasUserInfo reports whether a full mongodb URI carries credentials.
+func uriHasUserInfo(uri string) bool {
+	_, rest, ok := strings.Cut(uri, "://")
+	if !ok {
+		return false
+	}
+	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
+		rest = rest[:i]
+	}
+	return strings.Contains(rest, "@")
+}
+
+// uriTLSOn reports whether a full URI asks for TLS: mongodb+srv enables it by
+// default, and tls=true / ssl=true enables it for mongodb://.
+func uriTLSOn(uri string) bool {
+	if strings.HasPrefix(uri, "mongodb+srv://") {
+		_, q, _ := strings.Cut(uri, "?")
+		vals, _ := url.ParseQuery(q)
+		for k, v := range vals {
+			if lk := strings.ToLower(k); (lk == "tls" || lk == "ssl") && len(v) > 0 && strings.EqualFold(v[len(v)-1], "false") {
+				return false
+			}
+		}
+		return true
+	}
+	_, q, _ := strings.Cut(uri, "?")
+	vals, _ := url.ParseQuery(q)
+	for k, v := range vals {
+		if lk := strings.ToLower(k); (lk == "tls" || lk == "ssl") && len(v) > 0 && strings.EqualFold(v[len(v)-1], "true") {
+			return true
+		}
+	}
+	return false
+}
+
+// hostsOf lists the hosts (without ports) a config connects to.
+func hostsOf(cfg Config) []string {
+	var raw []string
+	if isFullURI(cfg.Address) {
+		_, rest, _ := strings.Cut(cfg.Address, "://")
+		if i := strings.IndexAny(rest, "/?#"); i >= 0 {
+			rest = rest[:i]
+		}
+		if at := strings.LastIndex(rest, "@"); at >= 0 {
+			rest = rest[at+1:]
+		}
+		raw = strings.Split(rest, ",")
+	} else if len(cfg.Addresses) > 0 {
+		raw = cfg.Addresses
+	} else {
+		raw = []string{cfg.Address}
+	}
+	out := make([]string, 0, len(raw))
+	for _, h := range raw {
+		if host, _, err := net.SplitHostPort(h); err == nil {
+			h = host
+		}
+		out = append(out, strings.Trim(h, "[]"))
+	}
+	return out
+}
+
+func isLoopbackHost(h string) bool {
+	if h == "localhost" || strings.HasSuffix(h, ".sock") || strings.HasPrefix(h, "%2F") {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && ip.IsLoopback()
+}
+
+// sendsCredentialsInClear reports a config that authenticates without TLS to a
+// host other than this machine.
+func (c Config) sendsCredentialsInClear() bool {
+	creds := c.Username != ""
+	if isFullURI(c.Address) {
+		creds = uriHasUserInfo(c.Address)
+		if uriTLSOn(c.Address) {
+			return false
+		}
+	}
+	if !creds || c.TLSEnable {
+		return false
+	}
+	for _, h := range hostsOf(c) {
+		if !isLoopbackHost(h) {
+			return true
+		}
+	}
+	return false
+}
+
 func BuildURI(cfg Config) string {
 	if isFullURI(cfg.Address) {
 		return cfg.Address

@@ -29,7 +29,7 @@ go doc .
 ## 设计约束（doc.go 为事实源）
 
 - 调用方注入 `Config`；无 viper / 不读环境变量 / 无 `log.Fatal` / 无包级单例。
-- Secure defaults：TLS 优先；连接串密码禁入日志/错误。
+- Secure defaults：带凭据连非回环主机必须 TLS（`TLSEnable` 无 CA 时用系统根证书；`mongodb+srv` 默认 TLS；否则需 `AllowInsecure`）；连接串密码禁入日志/错误（`String`/`GoString`/`LogValue`/`RedactedURI`）。
 
 ## 改库规则
 

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `Validate` refuses credentials without TLS to a non-loopback host (a configured `Username`, or credentials in a full URI, with no `TLSEnable`, no `mongodb+srv://` and no `tls=true`). `AllowInsecure` accepts it on a trusted network. Before, the user name and all data crossed the network in clear text without any warning. **Behaviour change.**
+- `Config.LogValue` (`slog.LogValuer`): the JSON handler no longer prints the password, URI credentials or `TLSKey`; before, only `fmt` verbs were masked.
+- `TLSCert` without `TLSKey` (or the reverse) is an error instead of being silently ignored, which turned mutual TLS into one-way TLS.
+
+### Changed
+
+- `TLSEnable` no longer requires `TLSCA`: without it the server certificate is verified against the system roots, which is what Atlas and other managed clusters need. **Behaviour change** (a config that failed `Validate` now passes).
+- `MinPoolSize` larger than `MaxPoolSize` fails `Validate` instead of at connect time.
+
+### Internal
+
+- `config_redact.go` merged into `config.go`.
+
 ## [0.4.2] - 2026-12-13
 
 ### Added
