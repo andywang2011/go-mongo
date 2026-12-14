@@ -19,7 +19,7 @@ func swapSeams(t *testing.T) {
 
 func TestNew_connectErrorWithClientDisconnects(t *testing.T) {
 	swapSeams(t)
-	connectMongo = func(_ context.Context, cfg Config) (*mongo.Client, error) {
+	connectMongo = func(_ context.Context, cfg Config, _ ...func(*options.ClientOptions)) (*mongo.Client, error) {
 		c, err := mongo.Connect(options.Client().ApplyURI(BuildURI(cfg)))
 		if err != nil {
 			return nil, err
@@ -34,7 +34,7 @@ func TestNew_connectErrorWithClientDisconnects(t *testing.T) {
 func TestNew_cleanupUsesFreshContextWhenConnectCtxExpired(t *testing.T) {
 	swapSeams(t)
 	var created *mongo.Client
-	connectMongo = func(_ context.Context, cfg Config) (*mongo.Client, error) {
+	connectMongo = func(_ context.Context, cfg Config, _ ...func(*options.ClientOptions)) (*mongo.Client, error) {
 		c, err := mongo.Connect(options.Client().ApplyURI(BuildURI(cfg)))
 		created = c
 		return c, err
@@ -58,7 +58,9 @@ func TestNew_cleanupUsesFreshContextWhenConnectCtxExpired(t *testing.T) {
 
 func TestNew_parentCtxCancelled(t *testing.T) {
 	swapSeams(t)
-	connectMongo = func(ctx context.Context, _ Config) (*mongo.Client, error) { return nil, ctx.Err() }
+	connectMongo = func(ctx context.Context, _ Config, _ ...func(*options.ClientOptions)) (*mongo.Client, error) {
+		return nil, ctx.Err()
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	if _, err := New(ctx, validTestConfig()); !errors.Is(err, context.Canceled) {
@@ -68,7 +70,9 @@ func TestNew_parentCtxCancelled(t *testing.T) {
 
 func TestNew_nilCtxTolerated(t *testing.T) {
 	swapSeams(t)
-	connectMongo = func(context.Context, Config) (*mongo.Client, error) { return nil, errors.New("x") }
+	connectMongo = func(context.Context, Config, ...func(*options.ClientOptions)) (*mongo.Client, error) {
+		return nil, errors.New("x")
+	}
 	//lint:ignore SA1012 intentional nil context in test
 	if _, err := New(nil, validTestConfig()); err == nil { //nolint:staticcheck // SA1012: intentional nil context in test
 		t.Fatal("expected error")
@@ -82,7 +86,7 @@ func TestConn_concurrentCloseAndAccess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	conn := &Conn{client: c, DB: c.Database("x")}
+	conn := &Conn{client: c, db: c.Database("x")}
 	var wg sync.WaitGroup
 	for i := 0; i < 8; i++ {
 		wg.Add(1)
@@ -97,7 +101,7 @@ func TestConn_concurrentCloseAndAccess(t *testing.T) {
 	if conn.RawClient() != nil || conn.Database() != nil {
 		t.Fatal("expected closed conn")
 	}
-	if err := conn.Ping(context.Background()); !errors.Is(err, ErrInvalidConfig) {
+	if err := conn.Ping(context.Background()); !errors.Is(err, ErrClosed) {
 		t.Fatal(err)
 	}
 }

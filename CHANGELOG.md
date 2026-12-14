@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+- The exported field `Conn.DB` is removed; it was reset by `Close` while callers could read it without the lock. Use `Database()`.
+- `Ping` on a nil or closed `Conn` returns `ErrClosed` (was `ErrInvalidConfig`).
+
+### Added
+
+- `New(ctx, cfg, opts ...Option)` and `WithClientOptions(...)`: adjust the driver options after `Config` is applied, for example to install a command monitor (logging, metrics, OpenTelemetry), without patching the library.
+- `ErrClosed`.
+
+### Security
+
+- Errors from `New` no longer contain the password or the URI credentials (driver errors can quote the URI); the original error stays reachable with `errors.Is` / `errors.As`.
+- `Config.String` / `%#v` / `slog` mask the password of a full URI even when it is not parseable (an unescaped `/` or `#`); before, such a URI was printed unchanged.
+- `Close` is bounded (5s) when the context has no deadline, and wraps errors as `mongo close: ...`.
+
 ### Security
 
 - `Validate` refuses credentials without TLS to a non-loopback host (a configured `Username`, or credentials in a full URI, with no `TLSEnable`, no `mongodb+srv://` and no `tls=true`). `AllowInsecure` accepts it on a trusted network. Before, the user name and all data crossed the network in clear text without any warning. **Behaviour change.**

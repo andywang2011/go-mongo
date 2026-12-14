@@ -259,6 +259,11 @@ func maskSecret(s string) string {
 // maskURLCredentials hides the user info of a URL-shaped value; values that are
 // not URLs with credentials are returned unchanged.
 func maskURLCredentials(s string) string {
+	if isFullURI(s) {
+		// Hand-rolled on purpose: url.Parse rejects passwords holding "/" or "#",
+		// and returning the input then would print the password.
+		return redactURIPassword(s)
+	}
 	u, err := url.Parse(s)
 	if err != nil || u.User == nil {
 		return s

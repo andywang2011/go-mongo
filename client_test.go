@@ -30,7 +30,7 @@ func TestNew_invalidConfig(t *testing.T) {
 func TestNew_connectError(t *testing.T) {
 	old := connectMongo
 	defer func() { connectMongo = old }()
-	connectMongo = func(context.Context, Config) (*mongo.Client, error) {
+	connectMongo = func(context.Context, Config, ...func(*options.ClientOptions)) (*mongo.Client, error) {
 		return nil, errors.New("connect failed")
 	}
 	_, err := New(context.Background(), validTestConfig())
@@ -46,7 +46,7 @@ func TestNew_pingError(t *testing.T) {
 		connectMongo = oldConnect
 		pingAfterConnect = oldPing
 	}()
-	connectMongo = func(ctx context.Context, cfg Config) (*mongo.Client, error) {
+	connectMongo = func(ctx context.Context, cfg Config, _ ...func(*options.ClientOptions)) (*mongo.Client, error) {
 		return mongo.Connect(options.Client().ApplyURI(BuildURI(cfg)))
 	}
 	pingAfterConnect = func(*mongo.Client, context.Context) error {
@@ -66,7 +66,7 @@ func TestNew_success(t *testing.T) {
 		pingAfterConnect = oldPing
 	}()
 	var created *mongo.Client
-	connectMongo = func(ctx context.Context, cfg Config) (*mongo.Client, error) {
+	connectMongo = func(ctx context.Context, cfg Config, _ ...func(*options.ClientOptions)) (*mongo.Client, error) {
 		c, err := mongo.Connect(options.Client().ApplyURI(BuildURI(cfg)))
 		if err != nil {
 			return nil, err

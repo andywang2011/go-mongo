@@ -21,8 +21,7 @@ type Conn struct {
 	mu     sync.RWMutex
 	client *mongo.Client
 	cfg    Config
-	// DB is the default database; prefer Database() for new code.
-	DB *mongo.Database
+	db     *mongo.Database
 }
 
 // Database returns the default database handle.
@@ -32,5 +31,5 @@ func (m *Conn) Database() *mongo.Database {
 	}
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	return m.DB
+	return m.db
 }

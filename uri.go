@@ -44,7 +44,6 @@ func uriInsecureTLS(uri string) bool {
 	return false
 }
 
-// BuildURI builds a MongoDB connection URI from cfg (call Validate first for defaults).
 // uriHasUserInfo reports whether a full mongodb URI carries credentials.
 func uriHasUserInfo(uri string) bool {
 	_, rest, ok := strings.Cut(uri, "://")
@@ -83,7 +82,8 @@ func uriTLSOn(uri string) bool {
 // hostsOf lists the hosts (without ports) a config connects to.
 func hostsOf(cfg Config) []string {
 	var raw []string
-	if isFullURI(cfg.Address) {
+	switch {
+	case isFullURI(cfg.Address):
 		_, rest, _ := strings.Cut(cfg.Address, "://")
 		if i := strings.IndexAny(rest, "/?#"); i >= 0 {
 			rest = rest[:i]
@@ -92,9 +92,9 @@ func hostsOf(cfg Config) []string {
 			rest = rest[at+1:]
 		}
 		raw = strings.Split(rest, ",")
-	} else if len(cfg.Addresses) > 0 {
+	case len(cfg.Addresses) > 0:
 		raw = cfg.Addresses
-	} else {
+	default:
 		raw = []string{cfg.Address}
 	}
 	out := make([]string, 0, len(raw))
@@ -136,6 +136,8 @@ func (c Config) sendsCredentialsInClear() bool {
 	return false
 }
 
+// BuildURI builds a MongoDB connection URI from cfg (call Validate first for
+// defaults). The result contains the password: use RedactedURI for logs.
 func BuildURI(cfg Config) string {
 	if isFullURI(cfg.Address) {
 		return cfg.Address
@@ -186,7 +188,10 @@ func (c Config) RedactedURI() string {
 	return RedactedURI(c)
 }
 
-// redactURIPassword masks the password in the userinfo section of a mongodb URI.
+// redactURIPassword masks the password in the userinfo section of a mongodb
+// URI. It errs on the side of redacting: the userinfo is everything up to the
+// last "@" before the query string, so a password holding an unescaped "/" or
+// "#" is still hidden (over-redacting a malformed URI is harmless).
 func redactURIPassword(uri string) string {
 	schemeEnd := strings.Index(uri, "://")
 	if schemeEnd < 0 {
@@ -194,16 +199,15 @@ func redactURIPassword(uri string) string {
 	}
 	start := schemeEnd + len("://")
 	rest := uri[start:]
-	authEnd := strings.IndexAny(rest, "/?#")
-	if authEnd < 0 {
-		authEnd = len(rest)
+	head := rest
+	if q := strings.Index(head, "?"); q >= 0 {
+		head = head[:q]
 	}
-	authority := rest[:authEnd]
-	at := strings.LastIndex(authority, "@")
+	at := strings.LastIndex(head, "@")
 	if at < 0 {
 		return uri
 	}
-	userinfo := authority[:at]
+	userinfo := rest[:at]
 	colon := strings.Index(userinfo, ":")
 	if colon < 0 {
 		return uri

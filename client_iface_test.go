@@ -10,7 +10,7 @@ func TestConn_implementsClient(t *testing.T) {
 }
 
 func TestConn_Database_prefersMethod(t *testing.T) {
-	c := &Conn{DB: nil}
+	c := &Conn{db: nil}
 	if c.Database() != nil {
 		t.Fatal("nil DB")
 	}
