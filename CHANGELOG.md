@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-15
+
 ### Changed
 
 - `go.mongodb.org/mongo-driver/v2` v2.10.0 → v2.11.0; indirect `golang.org/x/crypto` v0.61.0 (clears GO-2026-5932 from the module graph; not reachable before).
