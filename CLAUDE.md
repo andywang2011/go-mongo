@@ -7,7 +7,7 @@
 
 - 独立 module `github.com/andywang2011/go-mongo`：官方 mongo-driver 薄封装。
 - 不依赖其他 go-*；消费方：demo API 可选依赖（mongodb 未配置 → nil）。
-- 已发布 v0.2.0。
+- 版本以 `git tag` / CHANGELOG 为准。
 
 ## Commands
 
