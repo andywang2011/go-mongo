@@ -38,7 +38,7 @@ Convention: call `New` once, share it across the process, and `Close` on exit.
 
 - A breaking change to the public API, in particular the `Client` interface's method set, takes CHANGELOG plus a major version. A behaviour change goes in the CHANGELOG, then ask the maintainer to tag. Do not touch the application side's `go.mod` and do not add a `replace`.
 - Tests: construction success and failure, URI edges (srv, replica set, read preference), and an idempotent Close. `v2_test.go` covers driver v2 behaviour.
-- The README has exactly four sections; the Quick start stays word for word identical to `example_test.go`. Every exported identifier carries English godoc.
+- The README has exactly four sections (Install / Quick start / Examples / License). The Quick start shows how an application actually calls the library and must contain no test scaffolding (no `httptest`, no fake server, no recorder); `example_test.go` carries the compiled proof, and the two no longer have to match word for word. Every exported identifier carries English godoc.
 
 ## Document index
 

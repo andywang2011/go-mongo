@@ -2,6 +2,10 @@
 
 Thin, testable MongoDB client built on the official [mongo-driver v2](https://pkg.go.dev/go.mongodb.org/mongo-driver/v2).
 
+[![Go Reference](https://pkg.go.dev/badge/github.com/andywang2011/go-mongo.svg)](https://pkg.go.dev/github.com/andywang2011/go-mongo)
+[![test](https://github.com/andywang2011/go-mongo/actions/workflows/test.yml/badge.svg)](https://github.com/andywang2011/go-mongo/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 ## Install
 
 ```bash
@@ -33,7 +37,7 @@ fmt.Println("ok")
 
 ## Examples
 
-Runnable, compile-checked examples live in the `example_test.go` files and render on pkg.go.dev: see `ExampleNew`, `ExampleNew_replicaSet` and the other `Example*` functions. Examples that need a live server are compiled but not run.
+Runnable examples are the `Example*` functions in `example_test.go`; they compile and run with the test suite and render on [pkg.go.dev](https://pkg.go.dev/github.com/andywang2011/go-mongo#pkg-examples).
 
 ## License
 
