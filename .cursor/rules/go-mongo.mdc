@@ -6,7 +6,7 @@ globs:
 
 # go-mongo
 
-Source of truth: [CLAUDE.md](../../CLAUDE.md). General standard: `docs/GO_LIBS.md`.
+Source of truth: [CLAUDE.md](../../CLAUDE.md). Contributor rules: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 - Entry point `New(ctx, cfg) (Client, error)`; `Client` is an interface (`client_iface.go`).
 - Standalone, replica set, `mongodb+srv`, and read preference; pool parameters live in Config; share one per process and Close on exit.
