@@ -1,13 +1,16 @@
-# go-mongo AI 开发上下文
+# go-mongo AI development context
 
-> 单一事实源（中文）。`AGENTS.md` 是指向本文件的符号链接。
-> 下列文件在上游 monorepo 里，不随本仓库发布：仓库总规则（monorepo 根 `AGENTS.md`）、建库/发布规范（`docs/GO_LIBS.md`）、职责索引（`GO_MODULES.md`）。
+> Single source of truth. `AGENTS.md` is a symlink to this file.
+> These files live in the upstream monorepo and are not published with this
+> repository: the repository-wide rules (monorepo root `AGENTS.md`), the library
+> authoring and release standard (`docs/GO_LIBS.md`), and the module index
+> (`GO_MODULES.md`).
 
-## 定位
+## Scope
 
-- 独立 module `github.com/andywang2011/go-mongo`：官方 mongo-driver 薄封装。
-- 不依赖其他 go-*；消费方：demo API 可选依赖（mongodb 未配置 → nil）。
-- 版本以 `git tag` / CHANGELOG 为准。
+- Standalone module `github.com/andywang2011/go-mongo`: a thin wrapper over the official mongo-driver.
+- Depends on no other go-*. Consumers: the demo APIs treat it as an optional dependency — when mongodb is not configured the client is nil.
+- `git tag` and the CHANGELOG are authoritative for versions.
 
 ## Commands
 
@@ -16,27 +19,27 @@ go build ./... && go test ./...
 go doc .
 ```
 
-## API 概览（详见 doc.go / README）
+## API overview (see doc.go / README for detail)
 
-| 入口 | 说明 |
+| Entry point | Notes |
 |---|---|
-| `New(ctx, cfg Config) (Client, error)` | 单机 / 副本集 / `mongodb+srv`；连接池参数在 Config |
-| `Client` 接口（client_iface.go） | 便于 mock |
-| `uri.go` / `options.go` | URI 组装、读偏好 |
+| `New(ctx, cfg Config) (Client, error)` | Standalone, replica set or `mongodb+srv`; the connection-pool parameters live in Config |
+| The `Client` interface (`client_iface.go`) | Makes mocking easy |
+| `uri.go` / `options.go` | URI assembly and read preference |
 
-约定：`New` 一次进程内共享，`Close` 退出。
+Convention: call `New` once, share it across the process, and `Close` on exit.
 
-## 设计约束（doc.go 为事实源）
+## Design constraints (doc.go is the source of truth)
 
-- 调用方注入 `Config`；无 viper / 不读环境变量 / 无 `log.Fatal` / 无包级单例。
-- Secure defaults：带凭据连非回环主机必须 TLS（`TLSEnable` 无 CA 时用系统根证书；`mongodb+srv` 默认 TLS；否则需 `AllowInsecure`）；连接串密码禁入日志/错误（`String`/`GoString`/`LogValue`/`RedactedURI`）。
+- The caller injects `Config`. No viper, no environment reads, no `log.Fatal`, no package-level singletons.
+- Secure defaults: connecting to a non-loopback host with credentials requires TLS. `TLSEnable` without a CA uses the system roots, and `mongodb+srv` enables TLS by default; anything else needs `AllowInsecure`. The connection string's password never reaches a log or an error, because `String`, `GoString`, `LogValue` and `RedactedURI` redact it.
 
-## 改库规则
+## Rules for changing this library
 
-- 公共 API 破坏性变更（Client 接口方法集）→ CHANGELOG + major；行为变更 → CHANGELOG + 提醒人打 tag；不碰应用侧 go.mod、不加 replace。
-- 测试：构造成败、URI 边界（srv/副本集/读偏好）、幂等 Close；`v2_test.go` 覆盖 driver v2 行为。
-- README 仅四段；Quick start 与 `example_test.go` 逐字一致；导出标识符英文 godoc。
+- A breaking change to the public API, in particular the `Client` interface's method set, takes CHANGELOG plus a major version. A behaviour change goes in the CHANGELOG, then ask the maintainer to tag. Do not touch the application side's `go.mod` and do not add a `replace`.
+- Tests: construction success and failure, URI edges (srv, replica set, read preference), and an idempotent Close. `v2_test.go` covers driver v2 behaviour.
+- The README has exactly four sections; the Quick start stays word for word identical to `example_test.go`. Every exported identifier carries English godoc.
 
-## 文档索引
+## Document index
 
 [doc.go](doc.go) · [README.md](README.md) · [CHANGELOG.md](CHANGELOG.md) · example_test.go · `docs/GO_LIBS.md`
